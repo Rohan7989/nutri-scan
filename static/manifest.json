@@ -1,0 +1,25 @@
+{
+  "name": "NutriScan — Food Label & Additive Intelligence",
+  "short_name": "NutriScan",
+  "description": "Automated Food Label, Additive & Serving-Size Decoder",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F4F3EE",
+  "theme_color": "#122B22",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/static/visionary.png?v=2",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/visionary.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
