@@ -1,0 +1,180 @@
+{
+  "cache": {},
+  "history": [
+    {
+      "barcode": "8901058851298",
+      "product_name": "Maggi 2-Minute Masala Noodles",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "25 Dec 2026, 02:01 PM"
+    },
+    {
+      "barcode": "8901063017221",
+      "product_name": "Bournvita Health Drink Mix",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "25 Dec 2026, 02:01 PM"
+    },
+    {
+      "barcode": "8901063017221",
+      "product_name": "Bournvita Health Drink Mix",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "28 Nov 2026, 11:33 AM"
+    },
+    {
+      "barcode": "OCR-SCAN",
+      "product_name": "Scanned Package Label (OCR)",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "03 Nov 2026, 11:39 AM"
+    },
+    {
+      "barcode": "OCR-SCAN",
+      "product_name": "Scanned Package Label (OCR)",
+      "score": 3.8,
+      "verdict": "Moderate Risk (Consume Occasionally)",
+      "time": "03 Nov 2026, 10:55 AM"
+    },
+    {
+      "barcode": "8901058005233",
+      "product_name": "Kitkat mini chocolate coated wafer",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "03 Nov 2026, 10:51 AM"
+    },
+    {
+      "barcode": "OCR-SCAN",
+      "product_name": "Scanned Package Label (OCR)",
+      "score": 1.7,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "03 Nov 2026, 10:49 AM"
+    },
+    {
+      "barcode": "8901063092501",
+      "product_name": "BRITANN Good day 600 g",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "03 Nov 2026, 10:38 AM"
+    },
+    {
+      "barcode": "OCR-SCAN",
+      "product_name": "Scanned Package Label (OCR)",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "03 Nov 2026, 10:34 AM"
+    },
+    {
+      "barcode": "OCR-SCAN",
+      "product_name": "Scanned Package Label (OCR)",
+      "score": 4.7,
+      "verdict": "Healthy Choice",
+      "time": "03 Nov 2026, 10:33 AM"
+    },
+    {
+      "barcode": "OCR-SCAN",
+      "product_name": "Scanned Package Label (OCR)",
+      "score": 4.2,
+      "verdict": "Healthy Choice",
+      "time": "24 Oct 2026, 02:05 AM"
+    },
+    {
+      "barcode": "8901063139213",
+      "product_name": "Brit bourbon 150g (sys)",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "17 Oct 2026, 06:17 PM"
+    },
+    {
+      "barcode": "8901063136441",
+      "product_name": "The Original Bourbon Creme Biscuit with Chocolate",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "17 Oct 2026, 05:10 PM"
+    },
+    {
+      "barcode": "OCR-SCAN",
+      "product_name": "Scanned Package Label (OCR)",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "17 Oct 2026, 05:05 PM"
+    },
+    {
+      "barcode": "OCR-SCAN",
+      "product_name": "Scanned Package Label (OCR)",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "17 Oct 2026, 05:05 PM"
+    },
+    {
+      "barcode": "OCR-SCAN",
+      "product_name": "Scanned Package Label (OCR)",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "17 Oct 2026, 05:04 PM"
+    },
+    {
+      "barcode": "OCR-SCAN",
+      "product_name": "Scanned Package Label (OCR)",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "17 Oct 2026, 05:03 PM"
+    },
+    {
+      "barcode": "OCR-SCAN",
+      "product_name": "Scanned Package Label (OCR)",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "17 Oct 2026, 05:02 PM"
+    },
+    {
+      "barcode": "OCR-SCAN",
+      "product_name": "Scanned Package Label (OCR)",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "17 Oct 2026, 05:01 PM"
+    },
+    {
+      "barcode": "OCR-SCAN",
+      "product_name": "Scanned Package Label (OCR)",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "17 Oct 2026, 05:01 PM"
+    },
+    {
+      "barcode": "OCR-SCAN",
+      "product_name": "Scanned Package Label (OCR)",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "17 Oct 2026, 04:59 PM"
+    },
+    {
+      "barcode": "8901088136945",
+      "product_name": "Saffola Masala Oats (Veggie Twist)",
+      "score": 4.4,
+      "verdict": "Healthy Choice",
+      "time": "17 Oct 2026, 04:57 PM"
+    },
+    {
+      "barcode": "8901063017221",
+      "product_name": "Bournvita Health Drink Mix",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "17 Oct 2026, 04:54 PM"
+    },
+    {
+      "barcode": "OCR-SCAN",
+      "product_name": "Scanned Package Label (OCR)",
+      "score": 4.6,
+      "verdict": "Healthy Choice",
+      "time": "15 Oct 2026, 09:15 PM"
+    },
+    {
+      "barcode": "OCR-SCAN",
+      "product_name": "Scanned Package Label (OCR)",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "15 Oct 2026, 09:14 PM"
+    }
+  ]
+}

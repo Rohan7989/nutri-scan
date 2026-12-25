@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NutriScan Test Kit - Downloadable Barcodes & Ingredient Labels</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- JsBarcode generates real, 100% scannable EAN-13 Barcodes -->
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-6">
+
+  <div class="max-w-5xl mx-auto space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+      <div>
+        <h1 class="text-xl font-extrabold text-emerald-400">🧪 NutriScan Testing Lab (Barcodes & Ingredient Photos)</h1>
+        <p class="text-xs text-slate-400">Scan these directly off your laptop screen with your phone, OR click "Download PNG" to test uploading them in NutriScan.</p>
+      </div>
+      <a href="/" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl text-xs">
+        ← Back to NutriScan App
+      </a>
+    </div>
+
+    <div id="cardsGrid" class="grid md:grid-cols-2 gap-6"></div>
+  </div>
+
+  <script>
+    const TEST_ITEMS = [
+      {
+        name: "Britannia Good Day Cashew Cookies",
+        barcode: "8901063092686",
+        ingredients: "INGREDIENTS: Refined Wheat Flour (Maida), Sugar, Refined Palm Oil, Cashew Bits (4.5%), Invert Sugar Syrup, Milk Solids, Raising Agents (INS 500, INS 503), Iodized Salt, Emulsifier (INS 322, INS 471), Artificial Flavouring."
+      },
+      {
+        name: "Parle Hide & Seek Choco Chip Biscuits",
+        barcode: "8901719110092",
+        ingredients: "INGREDIENTS: Refined Wheat Flour (Maida), Choco Chips (28%) [Sugar, Cocoa Solids, Cocoa Butter, Dextrose, Emulsifier (INS 322)], Sugar, Refined Palm Oil, Invert Sugar Syrup, Raising Agents (INS 500, INS 503), Iodized Salt."
+      },
+      {
+        name: "Sunfeast Dark Fantasy Choco Fills",
+        barcode: "8901725132866",
+        ingredients: "INGREDIENTS: Choco Crème (38%) [Sugar, Refined Palmolein Oil, Cocoa Solids, Liquid Glucose, Emulsifier (INS 322)], Refined Wheat Flour (Maida), Sugar, Hydrogenated Vegetable Oil, Invert Sugar Syrup, Raising Agents (INS 500, INS 450), Preservative (INS 211)."
+      },
+      {
+        name: "Kurkure Masala Munch Snack",
+        barcode: "8901491101813",
+        ingredients: "INGREDIENTS: Rice Meal, Edible Vegetable Oil (Palmolein Oil), Corn Meal, Gram Meal, Spices, Iodized Salt, Sugar, Maltodextrin, Acidity Regulator (INS 330, INS 296), Flavour Enhancer (INS 621), Anticaking Agent (INS 551)."
+      },
+      {
+        name: "Real Fruit Power Mixed Fruit Beverage",
+        barcode: "8901888001552",
+        ingredients: "INGREDIENTS: Water, Mixed Fruit Juice Concentrate (12%), Sugar, Liquid Glucose, Acidity Regulator (INS 330), Stabilizer (INS 415, INS 440), Antioxidant (INS 300), Preservative (INS 211), Artificial Colour (INS 110)."
+      },
+      {
+        name: "McVitie's Digestive Whole Wheat Biscuits",
+        barcode: "8901030715228",
+        ingredients: "INGREDIENTS: Whole Wheat Flour (Atta) (54%), Refined Palm Oil, Sugar, Dietary Fibre, Malt Extract, Raising Agents (INS 500, INS 503), Iodized Salt."
+      },
+      {
+        name: "YogaBar Multigrain Energy Bar",
+        barcode: "8908004099018",
+        ingredients: "INGREDIENTS: Whole Grain Oats, Almonds (18%), Finger Millet (Ragi), Natural Cocoa Solids, Dietary Fibre, Whey Protein Isolate, Olive Oil, Added Vitamins."
+      },
+      {
+        name: "Bournvita Health Drink Mix",
+        barcode: "8901063017221",
+        ingredients: "INGREDIENTS: Cereal Extract, Sugar, Cocoa Solids, Liquid Glucose, Maltodextrin, Emulsifier (INS 322, INS 471), Raising Agent (INS 500), Added Vitamins, Minerals."
+      }
+    ];
+
+    function renderTestLab() {
+      const grid = document.getElementById("cardsGrid");
+      grid.innerHTML = TEST_ITEMS.map((item, idx) => `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4 shadow-lg">
+          <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+            <h2 class="font-bold text-sm text-white">${idx + 1}. ${item.name}</h2>
+            <span class="text-xs font-mono bg-slate-800 px-2 py-0.5 rounded text-emerald-400">${item.barcode}</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 items-center">
+            <!-- Generated Barcode Canvas -->
+            <div class="bg-white p-3 rounded-xl flex flex-col items-center justify-between">
+              <canvas id="barcode-canvas-${idx}" class="max-w-full"></canvas>
+              <button onclick="downloadCanvas('barcode-canvas-${idx}', 'barcode_${item.barcode}.png')" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold py-1.5 rounded-lg">
+                ⬇️ Download Barcode PNG
+              </button>
+            </div>
+
+            <!-- Generated Ingredient Label Canvas (For OCR Testing) -->
+            <div class="bg-white p-3 rounded-xl flex flex-col items-center justify-between">
+              <canvas id="label-canvas-${idx}" width="520" height="280" class="w-full border border-slate-300 rounded"></canvas>
+              <button onclick="downloadCanvas('label-canvas-${idx}', 'ingredients_${idx + 1}.png')" class="mt-2 w-full bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold py-1.5 rounded-lg">
+                ⬇️ Download Ingredients PNG
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      // Draw Barcodes and High-Contrast Ingredient Label Photos
+      TEST_ITEMS.forEach((item, idx) => {
+        JsBarcode(`#barcode-canvas-${idx}`, item.barcode, {
+          format: "EAN13",
+          lineColor: "#000000",
+          background: "#ffffff",
+          width: 2.2,
+          height: 75,
+          displayValue: true,
+          fontSize: 16,
+          margin: 12
+        });
+
+        drawIngredientLabelCanvas(`label-canvas-${idx}`, item.name, item.ingredients);
+      });
+    }
+
+    function drawIngredientLabelCanvas(canvasId, title, text) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext("2d");
+
+      // White label background
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Black border
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+
+      // Title
+      ctx.fillStyle = "#000000";
+      ctx.font = "bold 20px Arial";
+      ctx.fillText(title.toUpperCase().slice(0, 34), 22, 42);
+
+      // Divider line
+      ctx.beginPath();
+      ctx.moveTo(22, 54);
+      ctx.lineTo(canvas.width - 22, 54);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Wrap Ingredient Text clearly for OCR
+      ctx.font = "bold 18px Arial";
+      const words = text.split(" ");
+      let line = "";
+      let y = 85;
+      const maxWidth = canvas.width - 44;
+      const lineHeight = 28;
+
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n] + " ";
+        const metrics = ctx.measureText(testLine);
+        if (metrics.width > maxWidth && n > 0) {
+          ctx.fillText(line, 22, y);
+          line = words[n] + " ";
+          y += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line, 22, y);
+    }
+
+    function downloadCanvas(canvasId, filename) {
+      const canvas = document.getElementById(canvasId);
+      const link = document.createElement("a");
+      link.download = filename;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    window.onload = renderTestLab;
+  </script>
+</body>
+</html>
