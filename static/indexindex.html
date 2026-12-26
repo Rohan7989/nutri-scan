@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#122B22" />
+  <link rel="manifest" href="/static/manifest.json" />
+  <title>NutriScan — Food Label & Additive Intelligence</title>
+
+  <!-- Custom App Fonts: Plus Jakarta Sans + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- adding manifest.json-->
+  <link rel="manifest" href="/static/manifest.json?v=2" />
+  <link rel="icon" type="image/png" href="/static/icon.svg?v=2" />
+  <link rel="apple-touch-icon" href="/static/icon.svg?v=2" />
+
+
+  <script src="/static/tailwind.js"></script>
+  <script src="/static/html5-qrcode.js" type="text/javascript"></script>
+  <script src="/static/tesseract.min.js"></script>
+  <script src="/static/chart.js"></script>
+
+  <style>
+    :root {
+      --bg-canvas: #F4F3EE;
+      --ink-primary: #12201A;
+      --forest-brand: #122B22;
+      --emerald-accent: #15803D;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #E6E4DD;
+      color: var(--ink-primary);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .app-shell {
+      background-color: var(--bg-canvas);
+      box-shadow: 0 25px 60px -15px rgba(18, 43, 34, 0.18);
+    }
+    .surface-card {
+      background: #FFFFFF;
+      border: 1px solid #E5E3DC;
+      box-shadow: 0 4px 20px -4px rgba(18, 32, 26, 0.05);
+    }
+    /* Laser animation inside camera viewfinder */
+    @keyframes scanLaser {
+      0%, 100% { top: 12%; opacity: 0.3; }
+      50% { top: 86%; opacity: 0.95; }
+    }
+    .laser-line {
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #22c55e, #10b981, transparent);
+      box-shadow: 0 0 10px #22c55e;
+      animation: scanLaser 2.4s ease-in-out infinite;
+    }
+    /* Smooth SVG Gauge Ring */
+    .gauge-ring {
+      transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center">
+
+  <!-- Mobile App Shell -->
+  <div class="w-full max-w-[430px] app-shell min-h-screen flex flex-col relative pb-24">
+
+    <!-- Custom Curved App Header -->
+   <header class="bg-[#122B22] text-white pt-5 pb-4 px-5 rounded-b-[28px] shadow-md sticky top-0 z-30">
+      
+      <div class="flex items-center justify-between gap-2">
+
+        <!-- 1. LEFT SIDE: Brand Logo & Title -->
+        <div class="flex items-center gap-2.5">
+          <!-- Custom SVG Brand Mark -->
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8h2v8H7V8zm4 0h1v8h-1V8zm3 0h3v8h-3V8z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg font-extrabold tracking-tight text-white">NutriScan</h1>
+              <span class="font-mono-code text-[10px] bg-emerald-400/15 text-emerald-300 border border-emerald-400/25 px-2 py-0.5 rounded-full">FSSAI / WHO</span>
+            </div>
+            <p class="text-[11px] text-emerald-100/75 font-medium">Ingredient & Deceptive Label Decoder</p>
+          </div>
+        </div>
+
+        <!-- 2. RIGHT SIDE: Install App Button -->
+        <button
+          id="installAppBtn"
+          onclick="installNutriScanPWA()"
+          class="bg-emerald-500 hover:bg-emerald-400 text-[#0B1C16] font-extrabold text-[11px] px-3 py-1.5 rounded-xl shadow-md transition flex items-center gap-1.5 shrink-0"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/>
+          </svg>
+          <span>Install App</span>
+        </button>
+
+      </div>
+
+      <!-- Interactive Health Profile Selector Pills -->
+      <div class="mt-4 pt-3 border-t border-white/10">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[10px] uppercase tracking-wider font-bold text-emerald-200/80">Personal Risk Profile</span>
+          <span id="profileActiveTag" class="text-[10px] font-mono-code text-emerald-300">Standard Thresholds</span>
+        </div>
+        <!-- Hidden select preserved for JS compatibility -->
+        <select id="userProfile" class="hidden">
+          <option value="normal">normal</option>
+          <option value="diabetic">diabetic</option>
+          <option value="hypertension">hypertension</option>
+        </select>
+        <div class="grid grid-cols-3 gap-1.5 bg-[#0B1C16] p-1 rounded-xl border border-white/10">
+          <button onclick="setProfilePill('normal')" id="pill-normal" class="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-emerald-600 text-white shadow transition">
+            Standard
+          </button>
+          <button onclick="setProfilePill('diabetic')" id="pill-diabetic" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold text-emerald-100/70 hover:text-white transition">
+            Diabetic
+          </button>
+          <button onclick="setProfilePill('hypertension')" id="pill-hypertension" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold text-emerald-100/70 hover:text-white transition">
+            High BP
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 px-4 pt-4 space-y-4">
+
+      <!-- HOME VIEW -->
+      <section id="tab-home" class="space-y-4">
+
+        <!-- =============================================================== -->
+        <!-- DUAL MODE SWITCHER CARDS (Barcode Camera vs Attach Label Photo) -->
+        <!-- =============================================================== -->
+        <div class="grid grid-cols-2 gap-3">
+          <!-- Mode 1: Barcode Camera -->
+          <button id="btnModeBarcode" onclick="selectMode('barcode', true)" class="group text-left p-3.5 rounded-2xl border-2 border-[#122B22] bg-[#122B22] text-white shadow-md transition-all">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-300 mb-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7V5a1 1 0 011-1h2M20 7V5a1 1 0 00-1-1h-2M4 17v2a1 1 0 001 1h2M20 17v2a1 1 0 01-1 1h-2M7 9v6m3-6v6m4-6v6m3-6v6"/>
+              </svg>
+            </div>
+            <div class="text-xs font-extrabold tracking-tight">Scan Barcode</div>
+            <div class="text-[10px] opacity-75 mt-0.5">Live Camera & API</div>
+          </button>
+
+          <!-- Mode 2: Attach Ingredients Photo -->
+          <button id="btnModeOcr" onclick="triggerAttachIngredients()" class="group text-left p-3.5 rounded-2xl border-2 border-[#E5E3DC] bg-white text-[#12201A] hover:border-[#122B22]/40 shadow-sm transition-all">
+            <div class="w-8 h-8 rounded-lg bg-amber-500/15 flex items-center justify-center text-amber-700 mb-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+              </svg>
+            </div>
+            <div class="text-xs font-extrabold tracking-tight">Attach Ingredients</div>
+            <div class="text-[10px] text-stone-500 mt-0.5">Upload Photo for OCR</div>
+          </button>
+
+          <input id="ocrFileInput" type="file" accept="image/*" multiple onchange="runEdgeOCR(event)" class="hidden" />
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- PANEL A: BARCODE SCANNER & PRODUCT LOOKUP                       -->
+        <!-- =============================================================== -->
+        <div id="panel-barcode" class="surface-card rounded-3xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-600 animate-ping"></span>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-stone-700">Barcode Scanner</span>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="startCameraScanner()" class="bg-[#122B22] hover:bg-emerald-900 text-white px-3 py-1 rounded-lg text-[11px] font-bold transition">
+                Open Camera
+              </button>
+              <button onclick="stopCameraScanner()" class="bg-stone-100 hover:bg-stone-200 text-stone-600 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">
+                Stop
+              </button>
+            </div>
+          </div>
+
+          <!-- Custom Viewfinder Frame with Corner Brackets -->
+          <div class="relative rounded-2xl overflow-hidden bg-[#0E1714] min-h-[195px] flex items-center justify-center border border-stone-800">
+            <!-- Corner Brackets -->
+            <div class="pointer-events-none absolute inset-3 z-10">
+              <div class="w-5 h-5 border-t-2 border-l-2 border-emerald-400 rounded-tl-md absolute top-0 left-0"></div>
+              <div class="w-5 h-5 border-t-2 border-r-2 border-emerald-400 rounded-tr-md absolute top-0 right-0"></div>
+              <div class="w-5 h-5 border-b-2 border-l-2 border-emerald-400 rounded-bl-md absolute bottom-0 left-0"></div>
+              <div class="w-5 h-5 border-b-2 border-r-2 border-emerald-400 rounded-br-md absolute bottom-0 right-0"></div>
+              <div class="laser-line absolute left-2 right-2"></div>
+            </div>
+            <div id="reader" class="w-full text-xs text-stone-400 p-4 text-center z-0">
+              Tap "Open Camera" above to scan a barcode, or enter EAN-13 code below
+            </div>
+          </div>
+
+          <!-- Manual Barcode Input -->
+          <div class="flex gap-2">
+            <input id="barcodeInput" type="text" placeholder="Enter EAN-13 barcode (e.g. 8901058851298)" class="font-mono-code flex-1 bg-stone-100 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs text-stone-900 placeholder-stone-400 focus:outline-none focus:border-[#122B22] focus:bg-white transition" />
+            <button onclick="lookupBarcode()" class="bg-[#122B22] hover:bg-emerald-950 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm transition">
+              Verify
+            </button>
+          </div>
+
+          <!-- Sample Products Shelf -->
+          <div class="pt-2 border-t border-stone-100 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Verified FMCG Samples</span>
+              <span class="text-[10px] text-stone-400">One-Tap Test</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="quickScan('8901063017221')" class="text-left p-2.5 rounded-xl bg-stone-50 hover:bg-amber-50/60 border border-stone-200/80 transition group">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-xs text-stone-800 group-hover:text-amber-900">Bournvita Mix</span>
+                  <span class="font-mono-code text-[9px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">500g</span>
+                </div>
+                <div class="text-[10px] text-stone-500 mt-0.5">20g serving manipulation</div>
+              </button>
+
+              <button onclick="quickScan('8901058851298')" class="text-left p-2.5 rounded-xl bg-stone-50 hover:bg-rose-50/60 border border-stone-200/80 transition group">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-xs text-stone-800 group-hover:text-rose-900">Maggi Noodles</span>
+                  <span class="font-mono-code text-[9px] bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded font-bold">INS 621</span>
+                </div>
+                <div class="text-[10px] text-stone-500 mt-0.5">Palmolein + MSG enhancer</div>
+              </button>
+
+              <button onclick="quickScan('8901719100024')" class="text-left p-2.5 rounded-xl bg-stone-50 hover:bg-orange-50/60 border border-stone-200/80 transition group">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-xs text-stone-800 group-hover:text-orange-900">Parle-G Gluco</span>
+                  <span class="font-mono-code text-[9px] bg-orange-100 text-orange-800 px-1.5 py-0.5 rounded font-bold">100g</span>
+                </div>
+                <div class="text-[10px] text-stone-500 mt-0.5">Maida + Invert syrup</div>
+              </button>
+
+              <button onclick="quickScan('8901088136945')" class="text-left p-2.5 rounded-xl bg-stone-50 hover:bg-emerald-50/60 border border-stone-200/80 transition group">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-xs text-stone-800 group-hover:text-emerald-900">Saffola Oats</span>
+                  <span class="font-mono-code text-[9px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-bold">200g</span>
+                </div>
+                <div class="text-[10px] text-stone-500 mt-0.5">Whole grain + soluble fiber</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- PANEL B: ATTACH INGREDIENTS OCR WORKBENCH                       -->
+        <!-- =============================================================== -->
+        <div id="panel-ocr" class="hidden surface-card rounded-3xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-stone-800">Optical Label Extraction</span>
+              <p class="text-[10px] text-stone-500">Auto-sharpening + Fuzzy INS code recognition</p>
+            </div>
+            <button onclick="document.getElementById('ocrFileInput').click()" class="bg-[#122B22] hover:bg-emerald-900 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold shadow-sm transition">
+              + Upload Photo
+            </button>
+          </div>
+
+          <div id="ocrStatus" class="hidden text-xs text-amber-900 bg-amber-50 p-3 rounded-xl border border-amber-200 font-medium">
+            Processing image...
+          </div>
+
+          <div class="space-y-2.5">
+            <div>
+              <label class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Product Title</label>
+              <input id="ocrProductName" type="text" value="Scanned Package Label (OCR)" class="mt-0.5 w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-stone-900 focus:bg-white focus:outline-none focus:border-[#122B22]" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Total Pack Weight (g)</label>
+                <input id="ocrPkgWeight" type="number" value="150" class="font-mono-code mt-0.5 w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-bold text-stone-900" />
+              </div>
+              <div>
+                <label class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Claimed Serving (g)</label>
+                <input id="ocrSrvWeight" type="number" value="25" class="font-mono-code mt-0.5 w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-bold text-stone-900" />
+              </div>
+            </div>
+
+            <div>
+              <label class="text-[10px] font-bold uppercase tracking-wider text-stone-400 block mb-1">Extracted Ingredient Text (Editable)</label>
+              <textarea id="ocrText" rows="4" class="w-full bg-stone-50 border border-stone-200 rounded-xl p-3 text-xs text-stone-800 leading-relaxed focus:bg-white focus:outline-none focus:border-[#122B22]">Refined Wheat Flour (Maida), Sugar, Hydrogenated Palm Oil, Liquid Glucose, Acidity Regulator (INS 330), Preservative (INS 211), Artificial Colour (INS 102), Emulsifier (INS 471).</textarea>
+            </div>
+
+            <button onclick="submitOCRAnalysis()" class="w-full bg-[#122B22] hover:bg-emerald-950 text-white font-bold py-3 rounded-xl text-xs transition shadow-md">
+              Decode Additives & Compute Health Rating
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- HISTORY VIEW -->
+      <section id="tab-history" class="space-y-3 hidden">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="font-extrabold text-sm text-stone-800 uppercase tracking-wider">Recent Scan Log</h2>
+          <button onclick="clearScanHistory()" class="text-xs font-bold text-rose-600 hover:underline">Clear History</button>
+        </div>
+        <div id="historyList" class="space-y-2.5 text-xs text-stone-500">
+          Loading scan history...
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- ANALYSIS REPORT & SUMMARY CARD                                  -->
+      <!-- =============================================================== -->
+      <section id="resultSection" class="hidden space-y-4 pt-1">
+
+        <!-- Minimal Summary Card with Circular SVG Health Gauge -->
+        <div class="surface-card rounded-3xl p-5 space-y-4 relative overflow-hidden">
+          <div class="flex items-center justify-between gap-3">
+            <div class="space-y-1 flex-1">
+              <span id="resSource" class="font-mono-code text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-700 border border-stone-200">
+                Verified Source
+              </span>
+              <h3 id="resName" class="text-lg font-extrabold text-stone-900 leading-snug pt-1">Product Name</h3>
+              <p id="resBrand" class="text-xs font-medium text-stone-500">Brand</p>
+              <div id="resVerdict" class="inline-block text-[11px] font-bold px-3 py-1 rounded-full mt-1">
+                Verdict
+              </div>
+            </div>
+
+            <!-- Circular SVG Gauge Ring -->
+            <div class="relative w-24 h-24 flex items-center justify-center shrink-0">
+              <svg class="w-24 h-24" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="40" stroke="#EBE9E2" stroke-width="9" fill="none" />
+                <circle id="scoreRingCircle" class="gauge-ring" cx="50" cy="50" r="40" stroke="#15803D" stroke-width="9" stroke-linecap="round" fill="none" stroke-dasharray="251.2" stroke-dashoffset="50" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <div id="resScore" class="font-mono-code text-xl font-extrabold text-stone-900 leading-none">4.2</div>
+                <div class="text-[9px] font-bold uppercase tracking-wider text-stone-400 mt-0.5">out of 5</div>
+                <div id="resStars" class="text-[10px] text-amber-500 mt-0.5 leading-none">★★★★☆</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top 2 Beneficial vs Top 2 Harmful Ingredients -->
+          <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-stone-100">
+            <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 mb-1.5 flex items-center gap-1">
+                <span>●</span> Positive Factors
+              </div>
+              <ul id="resTopBeneficial" class="text-[11px] text-stone-700 font-medium space-y-1"></ul>
+            </div>
+            <div class="bg-rose-50/70 border border-rose-200/80 rounded-2xl p-3">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-rose-800 mb-1.5 flex items-center gap-1">
+                <span>▲</span> Primary Risks
+              </div>
+              <ul id="resTopHarmful" class="text-[11px] text-stone-700 font-medium space-y-1"></ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Serving-Size Normalization & Deceptive Marketing Truth -->
+        <div class="surface-card rounded-3xl p-5 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-stone-800">Full-Package Normalization</h4>
+            <span class="font-mono-code text-[10px] text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md font-bold">Anti-Deception</span>
+          </div>
+
+          <div id="resWarnings" class="space-y-2 text-xs"></div>
+
+          <!-- Clean Comparison Table -->
+          <div class="overflow-hidden rounded-2xl border border-stone-200 text-xs">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-stone-100 text-stone-600 text-[11px] uppercase">
+                <tr>
+                  <th class="py-2.5 px-3 font-bold">Nutrient</th>
+                  <th class="py-2.5 px-3 font-bold" id="thServing">Per Serving</th>
+                  <th class="py-2.5 px-3 font-extrabold text-[#122B22] bg-amber-50/80" id="thPackage">Full Pack</th>
+                </tr>
+              </thead>
+              <tbody id="resNutriTable" class="divide-y divide-stone-100 bg-white font-mono-code text-[11px]"></tbody>
+            </table>
+          </div>
+
+          <!-- Nutrient Doughnut Chart -->
+          <div class="bg-stone-50 p-3.5 rounded-2xl border border-stone-200/70">
+            <p class="text-[10px] uppercase tracking-wider text-center text-stone-500 mb-2 font-bold">Composition Breakdown (per 100g)</p>
+            <div class="max-w-[180px] mx-auto">
+              <canvas id="nutrientChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Decoded INS Chemical Additives -->
+        <div class="surface-card rounded-3xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-stone-800">Chemical & Additive Breakdown</h4>
+            <span class="font-mono-code text-[10px] text-stone-500">INS Registry</span>
+          </div>
+          <div id="resDecodedList" class="space-y-2 text-xs"></div>
+          <details class="text-[11px] text-stone-500 pt-2 border-t border-stone-100">
+            <summary class="cursor-pointer font-semibold hover:text-stone-800">Inspect Raw Extracted Label Text</summary>
+            <p id="resRawText" class="font-mono-code mt-2 bg-stone-100 p-3 rounded-xl text-stone-700 text-[11px] leading-relaxed"></p>
+          </details>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- Floating Pill Bottom Navigation -->
+    <div class="fixed bottom-4 left-0 right-0 flex justify-center z-30 pointer-events-none">
+      <nav class="pointer-events-auto bg-[#122B22] text-white px-3 py-2 rounded-2xl shadow-xl border border-white/10 flex items-center gap-2 text-xs">
+        <button onclick="switchTab('home')" id="nav-home" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <span>Scanner</span>
+        </button>
+        <button onclick="switchTab('history')" id="nav-history" class="flex items-center gap-2 px-4 py-2 rounded-xl text-stone-300 hover:text-white font-semibold transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span>History</span>
+        </button>
+      </nav>
+    </div>
+
+  </div>
+
+  <script>
+    let html5QrCode = null;
+    let isCameraRunning = false;
+    let chartInstance = null;
+    let lastAction = null;
+
+    function setProfilePill(profile) {
+      document.getElementById("userProfile").value = profile;
+      const labels = {
+        normal: "Standard Thresholds",
+        diabetic: "Strict Glycemic Weighting (1.8x)",
+        hypertension: "Strict Sodium & Sat-Fat (1.7x)"
+      };
+      document.getElementById("profileActiveTag").textContent = labels[profile];
+
+      ['normal', 'diabetic', 'hypertension'].forEach(p => {
+        const btn = document.getElementById(`pill-${p}`);
+        if (p === profile) {
+          btn.className = "py-1.5 px-2 rounded-lg text-[11px] font-bold bg-emerald-600 text-white shadow transition";
+        } else {
+          btn.className = "py-1.5 px-2 rounded-lg text-[11px] font-semibold text-emerald-100/70 hover:text-white transition";
+        }
+      });
+      reAnalyzeIfLoaded();
+    }
+
+    function switchTab(tab) {
+      ['home', 'history'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.getElementById("nav-home").className = (tab === 'home')
+        ? "flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold transition"
+        : "flex items-center gap-2 px-4 py-2 rounded-xl text-stone-300 hover:text-white font-semibold transition";
+      document.getElementById("nav-history").className = (tab === 'history')
+        ? "flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold transition"
+        : "flex items-center gap-2 px-4 py-2 rounded-xl text-stone-300 hover:text-white font-semibold transition";
+
+      if (tab === 'history') {
+        stopCameraScanner();
+        loadHistory();
+      }
+    }
+
+    function selectMode(mode, autoStartCam = false) {
+      const btnBarcode = document.getElementById("btnModeBarcode");
+      const btnOcr = document.getElementById("btnModeOcr");
+      const panelBarcode = document.getElementById("panel-barcode");
+      const panelOcr = document.getElementById("panel-ocr");
+
+      if (mode === 'barcode') {
+        panelBarcode.classList.remove("hidden");
+        panelOcr.classList.add("hidden");
+        btnBarcode.className = "group text-left p-3.5 rounded-2xl border-2 border-[#122B22] bg-[#122B22] text-white shadow-md transition-all";
+        btnOcr.className = "group text-left p-3.5 rounded-2xl border-2 border-[#E5E3DC] bg-white text-[#12201A] hover:border-[#122B22]/40 shadow-sm transition-all";
+        if (autoStartCam) startCameraScanner();
+      } else {
+        stopCameraScanner();
+        panelBarcode.classList.add("hidden");
+        panelOcr.classList.remove("hidden");
+        btnOcr.className = "group text-left p-3.5 rounded-2xl border-2 border-[#122B22] bg-[#122B22] text-white shadow-md transition-all";
+        btnBarcode.className = "group text-left p-3.5 rounded-2xl border-2 border-[#E5E3DC] bg-white text-[#12201A] hover:border-[#122B22]/40 shadow-sm transition-all";
+      }
+    }
+
+    function triggerAttachIngredients() {
+      selectMode('ocr');
+      document.getElementById("ocrFileInput").click();
+    }
+
+    async function startCameraScanner() {
+      const readerEl = document.getElementById("reader");
+      if (isCameraRunning && html5QrCode) {
+        await stopCameraScanner();
+      }
+      readerEl.innerHTML = "";
+      html5QrCode = new Html5Qrcode("reader");
+      try {
+        isCameraRunning = true;
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 230, height: 115 } },
+          (decodedText) => {
+            document.getElementById("barcodeInput").value = decodedText;
+            stopCameraScanner();
+            lookupBarcode();
+          }
+        );
+      } catch (err) {
+        isCameraRunning = false;
+        readerEl.innerHTML = `
+          <div class="p-3 text-center space-y-2">
+            <p class="text-amber-300 text-xs">Camera stream blocked over HTTP or permission denied.</p>
+            <label class="inline-block bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-3.5 rounded-xl text-xs cursor-pointer">
+              Snap Barcode Photo Instead
+              <input type="file" accept="image/*" capture="environment" onchange="scanBarcodeFromFile(event)" class="hidden" />
+            </label>
+          </div>`;
+      }
+    }
+
+    async function stopCameraScanner() {
+      if (html5QrCode && isCameraRunning) {
+        try {
+          await html5QrCode.stop();
+          await html5QrCode.clear();
+        } catch (e) {}
+        isCameraRunning = false;
+        document.getElementById("reader").innerHTML = "Camera standby. Tap 'Open Camera' to scan.";
+      }
+    }
+
+    async function scanBarcodeFromFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const readerEl = document.getElementById("reader");
+      readerEl.innerHTML = `<span class="text-emerald-400 font-semibold animate-pulse">Decoding barcode image...</span>`;
+      try {
+        const scanner = new Html5Qrcode("reader");
+        const decodedText = await scanner.scanFile(file, true);
+        document.getElementById("barcodeInput").value = decodedText;
+        lookupBarcode();
+      } catch (e) {
+        readerEl.innerHTML = `<span class="text-amber-300 text-xs">Could not read barcode lines. Enter number manually below or use Attach Ingredients.</span>`;
+      }
+    }
+
+    function quickScan(code) {
+      document.getElementById("barcodeInput").value = code;
+      lookupBarcode();
+    }
+
+    async function lookupBarcode() {
+      const code = document.getElementById("barcodeInput").value.trim();
+      if (!code) return alert("Please scan or enter a barcode first.");
+      const profile = document.getElementById("userProfile").value;
+      lastAction = { type: 'barcode', code };
+
+      const res = await fetch(`/api/barcode/${encodeURIComponent(code)}?user_profile=${profile}`);
+      const json = await res.json();
+
+      if (json.found) {
+        renderAnalysisResult(json.data);
+      } else {
+        selectMode('ocr');
+        const statusEl = document.getElementById("ocrStatus");
+        statusEl.classList.remove("hidden");
+        statusEl.textContent = `${json.message}`;
+        document.getElementById("resultSection").classList.add("hidden");
+      }
+    }
+
+    // Image Pre-Processing (2x Upscale + Grayscale + Auto-Invert + 3x3 Sharpen)
+    function preprocessImageForOCR(file) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+          const scale = img.width < 1200 ? 2.0 : 1.2;
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+          canvas.width = w;
+          canvas.height = h;
+
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const imgData = ctx.getImageData(0, 0, w, h);
+          const d = imgData.data;
+          const gray = new Uint8ClampedArray(w * h);
+          let totalLum = 0;
+          for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+            const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            gray[j] = lum;
+            totalLum += lum;
+          }
+          const invert = (totalLum / (w * h)) < 135;
+
+          const sharpened = new Uint8ClampedArray(w * h);
+          for (let y = 1; y < h - 1; y++) {
+            for (let x = 1; x < w - 1; x++) {
+              const idx = y * w + x;
+              let val = 5 * gray[idx] - gray[idx - 1] - gray[idx + 1] - gray[idx - w] - gray[idx + w];
+              val = Math.max(0, Math.min(255, val));
+              if (invert) val = 255 - val;
+              val = (val - 128) * 1.45 + 128;
+              sharpened[idx] = Math.max(0, Math.min(255, val));
+            }
+          }
+          for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+            const v = sharpened[j];
+            d[i] = d[i + 1] = d[i + 2] = v;
+          }
+          ctx.putImageData(imgData, 0, 0);
+          canvas.toBlob((blob) => resolve(blob), "image/png");
+        };
+        img.src = URL.createObjectURL(file);
+      });
+    }
+
+    async function runEdgeOCR(event) {
+      const files = Array.from(event.target.files);
+      if (!files.length) return;
+      selectMode('ocr');
+      const statusEl = document.getElementById("ocrStatus");
+      statusEl.classList.remove("hidden");
+      statusEl.textContent = `Enhancing contrast & extracting text from ${files.length} image(s)...`;
+
+      try {
+        let combinedText = "";
+        for (let i = 0; i < files.length; i++) {
+          statusEl.textContent = `Sharpening & running OCR on image ${i + 1} of ${files.length}...`;
+          const enhancedBlob = await preprocessImageForOCR(files[i]);
+          const resEnhanced = await Tesseract.recognize(enhancedBlob, 'eng');
+          const resRaw = await Tesseract.recognize(files[i], 'eng');
+          combinedText += " " + resEnhanced.data.text.replace(/\s+/g, ' ').trim() +
+                          " " + resRaw.data.text.replace(/\s+/g, ' ').trim();
+        }
+        document.getElementById("ocrText").value = combinedText.trim();
+        statusEl.textContent = "OCR extraction complete. Computing nutritional score...";
+        await submitOCRAnalysis();
+      } catch (e) {
+        statusEl.textContent = "Image unclear. You can verify or edit the text below manually.";
+      }
+      event.target.value = "";
+    }
+
+    async function submitOCRAnalysis() {
+      const profile = document.getElementById("userProfile").value;
+      const payload = {
+        product_name: document.getElementById("ocrProductName").value,
+        ingredients_text: document.getElementById("ocrText").value,
+        package_weight_g: parseFloat(document.getElementById("ocrPkgWeight").value) || 100,
+        serving_size_g: parseFloat(document.getElementById("ocrSrvWeight").value) || 20,
+        user_profile: profile
+      };
+      lastAction = { type: 'ocr' };
+
+      const res = await fetch("/api/analyze-ocr", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (json.found) renderAnalysisResult(json.data);
+    }
+
+    function reAnalyzeIfLoaded() {
+      if (!lastAction) return;
+      if (lastAction.type === 'barcode') lookupBarcode();
+      else if (lastAction.type === 'ocr') submitOCRAnalysis();
+    }
+
+    function renderAnalysisResult(d) {
+      const sec = document.getElementById("resultSection");
+      sec.classList.remove("hidden");
+
+      document.getElementById("resSource").textContent = d.source;
+      document.getElementById("resName").textContent = d.product_name;
+      document.getElementById("resBrand").textContent = `${d.brand} • Profile: ${d.user_profile.toUpperCase()}`;
+      document.getElementById("resScore").textContent = d.health_score.toFixed(1);
+
+      const fullStars = Math.round(d.health_score);
+      document.getElementById("resStars").textContent = "★".repeat(fullStars) + "☆".repeat(5 - fullStars);
+
+      // Update Circular SVG Gauge Ring
+      const ring = document.getElementById("scoreRingCircle");
+      const circumference = 251.2;
+      const offset = circumference - (d.health_score / 5.0) * circumference;
+      ring.style.strokeDashoffset = offset;
+
+      const verdictEl = document.getElementById("resVerdict");
+      verdictEl.textContent = d.verdict;
+
+      if (d.health_score >= 4.0) {
+        ring.style.stroke = "#15803D";
+        verdictEl.className = "inline-block text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-900";
+      } else if (d.health_score >= 2.5) {
+        ring.style.stroke = "#D97706";
+        verdictEl.className = "inline-block text-[11px] font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-900";
+      } else {
+        ring.style.stroke = "#E11D48";
+        verdictEl.className = "inline-block text-[11px] font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-900";
+      }
+
+      const benUl = document.getElementById("resTopBeneficial");
+      benUl.innerHTML = d.summary_card.top_beneficial.length
+        ? d.summary_card.top_beneficial.map(i => `<li>• ${i.decoded_name}</li>`).join("")
+        : `<li class="text-stone-400 italic">None identified</li>`;
+
+      const harmUl = document.getElementById("resTopHarmful");
+      harmUl.innerHTML = d.summary_card.top_harmful.length
+        ? d.summary_card.top_harmful.map(i => `<li>• ${i.decoded_name}</li>`).join("")
+        : `<li class="text-stone-400 italic">No major risks flagged</li>`;
+
+      const warnEl = document.getElementById("resWarnings");
+      warnEl.innerHTML = d.deceptive_warnings.length
+        ? d.deceptive_warnings.map(w => `<div class="bg-rose-50 border border-rose-200 text-rose-900 p-3 rounded-2xl font-medium leading-relaxed">${w}</div>`).join("")
+        : `<div class="bg-emerald-50 border border-emerald-200 text-emerald-900 p-3 rounded-2xl font-medium">No serving-size manipulation or hidden palm oil detected.</div>`;
+
+      document.getElementById("thServing").textContent = `Per ${d.serving_size_g}g`;
+      document.getElementById("thPackage").textContent = `Full ${d.package_weight_g}g Pack`;
+      const s = d.nutrition_comparison.per_serving;
+      const p = d.nutrition_comparison.full_package;
+      document.getElementById("resNutriTable").innerHTML = `
+        <tr>
+          <td class="py-2.5 px-3 font-sans font-semibold text-stone-700">Total Sugar</td>
+          <td class="py-2.5 px-3 text-stone-600">${s.sugar_g}g</td>
+          <td class="py-2.5 px-3 font-bold text-rose-700 bg-amber-50/40">${p.sugar_g}g (${p.sugar_tsp} tsp)</td>
+        </tr>
+        <tr>
+          <td class="py-2.5 px-3 font-sans font-semibold text-stone-700">Saturated Fat</td>
+          <td class="py-2.5 px-3 text-stone-600">${s.sat_fat_g}g</td>
+          <td class="py-2.5 px-3 font-bold text-amber-800 bg-amber-50/40">${p.sat_fat_g}g</td>
+        </tr>
+        <tr>
+          <td class="py-2.5 px-3 font-sans font-semibold text-stone-700">Total Fat</td>
+          <td class="py-2.5 px-3 text-stone-600">${s.total_fat_g}g</td>
+          <td class="py-2.5 px-3 font-bold text-stone-900 bg-amber-50/40">${p.total_fat_g}g</td>
+        </tr>
+        <tr>
+          <td class="py-2.5 px-3 font-sans font-semibold text-stone-700">Salt / Sodium</td>
+          <td class="py-2.5 px-3 text-stone-600">${s.salt_g}g</td>
+          <td class="py-2.5 px-3 font-bold text-stone-900 bg-amber-50/40">${p.salt_g}g</td>
+        </tr>
+      `;
+
+      const c100 = d.nutrition_comparison.per_100g;
+      const ctx = document.getElementById("nutrientChart").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Sugar (g)', 'Fat (g)', 'Protein (g)', 'Other Carbs (g)'],
+          datasets: [{
+            data: [c100.sugar_g, c100.fat_g, c100.protein_g, c100.other_carbs_g],
+            backgroundColor: ['#E11D48', '#D97706', '#15803D', '#2563EB'],
+            borderWidth: 2,
+            borderColor: '#FBFBF9'
+          }]
+        },
+        options: {
+          cutout: '64%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#44403C', font: { family: 'Plus Jakarta Sans', size: 10, weight: '600' }, boxWidth: 10 } }
+          }
+        }
+      });
+
+      const decEl = document.getElementById("resDecodedList");
+      decEl.innerHTML = d.decoded_ingredients.length
+        ? d.decoded_ingredients.map(item => {
+            const badgeColor = item.category === 'harmful'
+              ? 'bg-rose-100 text-rose-800 border-rose-200'
+              : item.category === 'beneficial'
+              ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+              : 'bg-stone-100 text-stone-700 border-stone-200';
+            return `
+              <div class="bg-stone-50 p-3 rounded-2xl border border-stone-200/80">
+                <div class="flex justify-between items-center gap-2">
+                  <span class="font-bold text-stone-900">${item.decoded_name}</span>
+                  <span class="font-mono-code text-[10px] font-bold px-2 py-0.5 rounded-md border ${badgeColor}">${item.impact > 0 ? '+' : ''}${item.impact}</span>
+                </div>
+                <p class="text-[11px] text-stone-600 mt-1 leading-relaxed">${item.description}</p>
+              </div>
+            `;
+          }).join("")
+        : `<p class="text-stone-400">No special chemical additives flagged.</p>`;
+
+      document.getElementById("resRawText").textContent = d.raw_ingredients_text;
+      sec.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function loadHistory() {
+      const res = await fetch("/api/history");
+      const json = await res.json();
+      const list = document.getElementById("historyList");
+      if (!json.history.length) {
+        list.innerHTML = `<div class="surface-card p-6 rounded-2xl text-center text-stone-400">No products scanned yet.</div>`;
+        return;
+      }
+      list.innerHTML = json.history.map(h => `
+        <div class="surface-card p-3.5 rounded-2xl flex justify-between items-center">
+          <div>
+            <div class="font-bold text-stone-900 text-xs">${h.product_name}</div>
+            <div class="font-mono-code text-[10px] text-stone-400 mt-0.5">${h.barcode} • ${h.time}</div>
+          </div>
+          <div class="text-right">
+            <span class="font-mono-code font-extrabold text-sm text-[#122B22]">${h.score}/5</span>
+            <div class="text-[10px] text-stone-500">${h.verdict}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function clearScanHistory() {
+      await fetch("/api/history", { method: "DELETE" });
+      loadHistory();
+    }
+  </script>
+
+  <!-- <div
+    id="visionaryModal"
+    onclick="if(event.target === this) closeVisionaryModal()"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm transition-opacity duration-300" -->
+  >
+    <!-- Poster Outer Frame -->
+    <!-- <div class="relative w-full max-w-[370px] bg-[#122B22] text-[#F4F3EE] rounded-[28px] p-5 shadow-[0_25px_70px_rgba(0,0,0,0.75)] border border-emerald-400/25"> -->
+
+      <!-- Top-Right Cancel / Cross (X) Button -->
+      <!-- <button
+        onclick="closeVisionaryModal()"
+        title="Close Poster"
+        class="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-white/10 hover:bg-rose-500/80 border border-white/20 text-white flex items-center justify-center transition"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button> -->
+
+      <!-- 1. Poster Top Header -->
+      <!-- <div class="text-center pt-1 pb-3.5 pr-6 pl-6">
+        <p class="font-mono-code text-[10px] uppercase tracking-[0.25em] text-amber-300 font-bold">
+          ★ NutriScan Genesis ★
+        </p>
+        <h3 class="text-sm font-extrabold uppercase tracking-[0.15em] text-white mt-1">
+          The Visionary Behind This
+        </h3>
+      </div> -->
+
+      <!-- 2. Large Framed Portrait (Loads /static/visionary.png) -->
+      <!-- <div class="bg-[#F4F3EE] p-2.5 rounded-2xl shadow-inner">
+        <div class="w-full h-[300px] rounded-xl overflow-hidden bg-stone-900">
+          <img
+            src="/static/visionary.jpg"
+            alt="Shri. Sudeep Reddy"
+            onerror="this.src='https://ui-avatars.com/api/?name=Sudeep+Reddy&background=122B22&color=FDE68A&size=512&bold=true'"
+            class="w-full h-full object-cover object-top"
+          />
+        </div>
+      </div> -->
+
+      <!-- 3. Poster Bottom Name Plaque -->
+      <!-- <div class="text-center pt-4 pb-1">
+        <h2 class="text-2xl font-extrabold text-white tracking-tight">
+          Shri. Sudeep Reddy
+        </h2>
+        <p class="font-mono-code text-xs font-bold text-amber-300 tracking-wide mt-1">
+          Managing Director & CEO, Dr. Reddy's Laboratories Ltd.
+        </p>
+        <div class="w-12 h-[2px] bg-amber-400/80 mx-auto my-2 rounded-full"></div>
+        <p class="text-[11px] text-emerald-100/80 font-medium">
+          Original Idea & Visionary Inspiration
+        </p>
+      </div> -->
+<!-- 
+    </div>
+  </div> -->
+
+  <script>
+    function closeVisionaryModal() {
+      const modal = document.getElementById("visionaryModal");
+      modal.classList.add("opacity-0", "pointer-events-none");
+      setTimeout(() => modal.classList.add("hidden"), 300);
+    }
+
+    function openVisionaryModal() {
+      const modal = document.getElementById("visionaryModal");
+      modal.classList.remove("hidden", "opacity-0", "pointer-events-none");
+    }
+
+    // Clicking the NutriScan logo in the header re-opens the poster anytime
+    document.querySelector("header h1")?.parentElement?.parentElement?.setAttribute("onclick", "openVisionaryModal()");
+    document.querySelector("header h1")?.parentElement?.parentElement?.classList.add("cursor-pointer");
+  </script>
+
+  <!-- <script>
+    let deferredInstallPrompt = null;
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/static/sw.js");
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById("installAppBtn")?.classList.remove("hidden");
+    });
+
+    async function installNutriScanPWA() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === "accepted") {
+        document.getElementById("installAppBtn")?.classList.add("hidden");
+      }
+      deferredInstallPrompt = null;
+    }
+    </script> -->
+    <script>
+      // Register Service Worker at Root Scope & Handle "Install App" Button
+    let deferredInstallPrompt = null;
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    async function installNutriScanPWA() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === "accepted") {
+          document.getElementById("installAppBtn")?.classList.add("hidden");
+        }
+        deferredInstallPrompt = null;
+      } else {
+        // Fallback when testing on Mobile over local HTTP Wi-Fi (before HTTPS cloud deployment)
+        alert(
+          "📲 To install NutriScan on your phone right now:\n\n" +
+          "1. Tap the 3-dots menu (⋮) in the top-right corner of Chrome.\n" +
+          "2. Tap 'Add to Home screen' or 'Install app'.\n\n" +
+          "(Note: Automatic 1-click install activates automatically once hosted on HTTPS!)"
+        );
+      }
+    }
+    </script>
+</body>
+</html>

@@ -2,6 +2,34 @@
   "cache": {},
   "history": [
     {
+      "barcode": "8901063017221",
+      "product_name": "Bournvita Health Drink Mix",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "26 Dec 2026, 02:39 PM"
+    },
+    {
+      "barcode": "8901058851298",
+      "product_name": "Maggi 2-Minute Masala Noodles",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "26 Dec 2026, 02:37 PM"
+    },
+    {
+      "barcode": "8901063017221",
+      "product_name": "Bournvita Health Drink Mix",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "26 Dec 2026, 02:37 PM"
+    },
+    {
+      "barcode": "8901063017221",
+      "product_name": "Bournvita Health Drink Mix",
+      "score": 1.0,
+      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
+      "time": "26 Dec 2026, 01:58 PM"
+    },
+    {
       "barcode": "8901058851298",
       "product_name": "Maggi 2-Minute Masala Noodles",
       "score": 1.0,
@@ -147,34 +175,6 @@
       "score": 1.0,
       "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
       "time": "17 Oct 2026, 04:59 PM"
-    },
-    {
-      "barcode": "8901088136945",
-      "product_name": "Saffola Masala Oats (Veggie Twist)",
-      "score": 4.4,
-      "verdict": "Healthy Choice",
-      "time": "17 Oct 2026, 04:57 PM"
-    },
-    {
-      "barcode": "8901063017221",
-      "product_name": "Bournvita Health Drink Mix",
-      "score": 1.0,
-      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
-      "time": "17 Oct 2026, 04:54 PM"
-    },
-    {
-      "barcode": "OCR-SCAN",
-      "product_name": "Scanned Package Label (OCR)",
-      "score": 4.6,
-      "verdict": "Healthy Choice",
-      "time": "15 Oct 2026, 09:15 PM"
-    },
-    {
-      "barcode": "OCR-SCAN",
-      "product_name": "Scanned Package Label (OCR)",
-      "score": 1.0,
-      "verdict": "Severe Health Risk (High Sugar / Caffeine / Additives)",
-      "time": "15 Oct 2026, 09:14 PM"
     }
   ]
 }
